@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>出勤スケジュール</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FFF3DC;--panel:#FFFFFF;--ink:#3A2E2A;--muted:#8A7A6E;
+    --coral:#FF6F5E;--mint:#22C3A6;--purple:#7C5CFA;--yellow:#FFC93C;--line:#F1E3C8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 12% 8%, rgba(255,201,60,.35), transparent 40%),
+      radial-gradient(circle at 90% 18%, rgba(124,92,250,.18), transparent 38%),
+      var(--bg);
+    color:var(--ink);font-family:'Nunito',sans-serif;
+    display:flex;justify-content:center;padding:30px 12px 80px;
+  }
+  h1,h2,h3{font-family:'Fredoka',sans-serif;font-weight:600;}
+  a{color:inherit;text-decoration:none;}
+  .eyebrow{font-family:'Fredoka',sans-serif;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--coral);font-weight:600;}
+
+  .frame{width:100%;max-width:520px;display:flex;flex-direction:column;gap:14px;}
+  .card{background:var(--panel);border-radius:22px;padding:20px;box-shadow:0 10px 0 var(--line), 0 16px 30px -18px rgba(58,46,42,.25);}
+  .reveal{opacity:0;transform:translateY(16px) scale(.98);transition:opacity .55s ease,transform .55s ease;}
+  .reveal.in{opacity:1;transform:translateY(0) scale(1);}
+
+  /* header */
+  .header-top{display:flex;justify-content:space-between;align-items:flex-start;}
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-mark{
+    width:38px;height:38px;border-radius:50%;
+    background:linear-gradient(135deg,var(--coral),var(--yellow));
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Fredoka',sans-serif;font-weight:700;color:#fff;font-size:16px;
+  }
+  .brand-name{font-family:'Fredoka',sans-serif;font-size:16px;font-weight:600;}
+  .hamburger{width:36px;height:28px;border-radius:10px;background:var(--mint);display:flex;flex-direction:column;justify-content:center;gap:5px;padding:0 8px;margin-left:12px;cursor:pointer;}
+  .hamburger span{display:block;height:2px;border-radius:2px;background:#fff;}
+  .back-link{font-size:11.5px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:4px;}
+
+  /* 店舗チップ */
+  .store-chip-row{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    background:#FBF3E2;border-radius:14px;padding:12px 16px;cursor:pointer;
+  }
+  .store-chip-left{display:flex;align-items:center;gap:8px;}
+  .store-pin{width:22px;height:22px;border-radius:50%;background:var(--coral);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;flex:none;}
+  .store-chip-name{font-family:'Fredoka',sans-serif;font-size:14px;font-weight:600;}
+  .store-chip-caret{color:var(--muted);font-size:12px;}
+
+  /* 週タブ */
+  .week-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-ms-overflow-style:none;scrollbar-width:none;}
+  .week-tabs::-webkit-scrollbar{display:none;}
+  .week-tab{
+    flex:0 0 auto;min-width:46px;text-align:center;padding:10px 4px;border-radius:12px;
+    background:#FBF3E2;cursor:pointer;transition:all .25s ease;
+  }
+  .week-tab .dow{font-size:9.5px;font-weight:700;color:var(--muted);}
+  .week-tab .dom{font-family:'Fredoka',sans-serif;font-size:14px;margin-top:2px;}
+  .week-tab.active{
+    background:var(--coral);transform:scale(1.5);margin:0 8px;
+    box-shadow:0 6px 14px -6px rgba(255,111,94,.6);
+    z-index:2;
+  }
+  .week-tab.active .dow{color:#FFE9E4;}
+  .week-tab.active .dom{color:#fff;font-size:16px;}
+  .week-note{font-size:9.5px;color:var(--muted);text-align:right;margin-top:4px;}
+
+  .selected-date-head{margin:6px 0 14px;}
+  .selected-date-head .big-date{font-size:19px;}
+  .selected-date-head .count{font-size:11px;color:var(--muted);font-weight:700;margin-top:2px;}
+
+  /* キャスト縦一列リスト */
+  .cast-list{display:flex;flex-direction:column;gap:14px;}
+  .cast-row{
+    display:flex;gap:14px;background:#FBF3E2;border-radius:16px;padding:12px;
+  }
+  .cast-row .photo{
+    flex:0 0 108px;aspect-ratio:1/1;border-radius:12px;
+    background:linear-gradient(150deg,#FFD6CE,#FFEDCB);
+    border:2px solid #fff;box-shadow:0 0 0 2px var(--line);
+  }
+  .cast-row .info{flex:1;min-width:0;}
+  .cast-row .name-row{display:flex;align-items:baseline;gap:6px;}
+  .cast-row .name{font-family:'Fredoka',sans-serif;font-size:14.5px;}
+  .cast-row .age{font-size:11px;color:var(--muted);font-weight:700;}
+  .cast-row .shift-time{font-size:10.5px;color:var(--muted);font-weight:700;margin-top:4px;}
+  .cast-row .next-badge{
+    display:inline-block;margin-top:5px;font-size:9.5px;font-weight:800;color:#fff;
+    background:var(--mint);padding:3px 9px;border-radius:10px;
+  }
+  .cast-row.rest .next-badge{background:#C9BFAE;}
+  .cast-row .intro{
+    font-size:11px;color:var(--ink);line-height:1.55;margin-top:7px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+
+  /* 店舗選択モーダル */
+  .store-modal-overlay{
+    position:fixed;inset:0;background:rgba(58,46,42,.5);opacity:0;pointer-events:none;
+    transition:opacity .3s ease;z-index:50;display:flex;align-items:flex-end;justify-content:center;
+  }
+  .store-modal-overlay.open{opacity:1;pointer-events:auto;}
+  .store-modal{
+    width:100%;max-width:420px;max-height:78vh;background:var(--panel);
+    border-radius:24px 24px 0 0;padding:20px 20px 24px;overflow-y:auto;
+    transform:translateY(100%);transition:transform .35s cubic-bezier(.22,.9,.36,1);
+  }
+  .store-modal-overlay.open .store-modal{transform:translateY(0);}
+  .store-modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .store-modal-head span{font-family:'Fredoka',sans-serif;font-size:15px;font-weight:600;}
+  .store-modal-close{width:30px;height:30px;border-radius:50%;background:#FBF3E2;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;}
+  .store-search{display:flex;align-items:center;gap:8px;background:#FBF3E2;border-radius:12px;padding:11px 14px;margin-bottom:18px;}
+  .store-search input{border:none;background:transparent;outline:none;font-size:13px;font-family:'Nunito',sans-serif;width:100%;color:var(--ink);}
+  .store-cat-label{font-size:10.5px;font-weight:800;color:var(--muted);margin:14px 0 8px;display:flex;align-items:center;gap:6px;}
+  .store-cat-label .dot-mark{width:7px;height:7px;border-radius:50%;}
+  .store-cat-label.first{margin-top:0;}
+  .store-option{padding:12px 6px;font-size:13.5px;font-weight:700;color:var(--ink);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+  .store-option.selected{color:var(--coral);}
+  .store-option.selected::after{content:"✓";}
+
+  /* ドロワー */
+  .drawer-overlay{position:fixed;inset:0;background:rgba(58,46,42,.45);opacity:0;pointer-events:none;transition:opacity .3s ease;z-index:40;}
+  .drawer-overlay.open{opacity:1;pointer-events:auto;}
+  .drawer{
+    position:fixed;top:0;right:0;height:100%;width:78%;max-width:320px;background:var(--panel);
+    z-index:41;transform:translateX(100%);transition:transform .35s cubic-bezier(.22,.9,.36,1);
+    padding:24px 20px;overflow-y:auto;border-radius:22px 0 0 22px;
+  }
+  .drawer.open{transform:translateX(0);}
+  .drawer-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;}
+  .drawer-head span{font-family:'Fredoka',sans-serif;font-size:15px;font-weight:600;}
+  .drawer-close{width:30px;height:30px;border-radius:50%;background:#FBF3E2;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;}
+  .drawer-list{display:flex;flex-direction:column;gap:4px;}
+  .drawer-list a{padding:13px 10px;font-size:13.5px;font-weight:700;color:var(--ink);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;}
+  .drawer-list a::after{content:"›";color:var(--muted);}
+</style>
+</head>
+<body>
+
+<div class="frame">
+
+  <!-- ヘッダー -->
+  <div class="card reveal">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-mark">P</div>
+        <div class="brand-name">Store Name</div>
+      </div>
+      <div style="display:flex;align-items:flex-start;">
+        <a href="top_design_pop_sampleA.html" class="back-link" style="margin-right:10px;padding-top:8px;">← TOP</a>
+        <div class="hamburger" id="hamburgerBtn"><span></span><span></span><span></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 店舗切替 -->
+  <div class="card reveal">
+    <div class="store-chip-row" id="storeChip">
+      <div class="store-chip-left">
+        <div class="store-pin">📍</div>
+        <div class="store-chip-name" id="storeChipName">新宿店</div>
+      </div>
+      <div class="store-chip-caret">変更する ▾</div>
+    </div>
+  </div>
+
+  <!-- 週間タブ -->
+  <div class="card reveal">
+    <p class="eyebrow" style="margin-bottom:10px;">Weekly Schedule</p>
+    <div class="week-tabs" id="weekTabs">
+      <div class="week-tab" data-date="7/19"><div class="dow">日</div><div class="dom">19</div></div>
+      <div class="week-tab active" data-date="7/20"><div class="dow">月</div><div class="dom">20</div></div>
+      <div class="week-tab" data-date="7/21"><div class="dow">火</div><div class="dom">21</div></div>
+      <div class="week-tab" data-date="7/22"><div class="dow">水</div><div class="dom">22</div></div>
+      <div class="week-tab" data-date="7/23"><div class="dow">木</div><div class="dom">23</div></div>
+      <div class="week-tab" data-date="7/24"><div class="dow">金</div><div class="dom">24</div></div>
+      <div class="week-tab" data-date="7/25"><div class="dow">土</div><div class="dom">25</div></div>
+    </div>
+    <div class="week-note">選択中の日付は拡大表示されます(倍率は調整可能)</div>
+
+    <div class="selected-date-head">
+      <div class="big-date" id="selectedDateLabel">7/20(月)の出勤</div>
+      <div class="count" id="selectedCount">新宿店 — 全<span id="castCount">8</span>名</div>
+    </div>
+
+    <!-- キャスト縦一列リスト -->
+    <div class="cast-list" id="castList">
+      <div class="cast-row">
+        <div class="photo"></div>
+        <div class="info">
+          <div class="name-row"><span class="name">源氏名</span><span class="age">XX歳</span></div>
+          <div class="shift-time">13:30-18:00</div>
+          <div class="next-badge">次回17:24〜</div>
+          <div class="intro">笑顔が印象的で明るい性格。実はインドア派でアニメが大好き…</div>
+        </div>
+      </div>
+      <div class="cast-row">
+        <div class="photo"></div>
+        <div class="info">
+          <div class="name-row"><span class="name">源氏名</span><span class="age">XX歳</span></div>
+          <div class="shift-time">14:35-21:00</div>
+          <div class="next-badge">次回18:35〜</div>
+          <div class="intro">若いのにすごく色気があり、良い意味で冷たさもあるタイプ…</div>
+        </div>
+      </div>
+      <div class="cast-row">
+        <div class="photo"></div>
+        <div class="info">
+          <div class="name-row"><span class="name">源氏名</span><span class="age">XX歳</span></div>
+          <div class="shift-time">16:00-20:00</div>
+          <div class="next-badge">次回17:24〜</div>
+          <div class="intro">世界で一番可愛いドMキラー。あなたをメロメロにします…</div>
+        </div>
+      </div>
+      <div class="cast-row">
+        <div class="photo"></div>
+        <div class="info">
+          <div class="name-row"><span class="name">源氏名</span><span class="age">XX歳</span></div>
+          <div class="shift-time">16:00-21:00</div>
+          <div class="next-badge">次回17:50〜</div>
+          <div class="intro">清楚で可愛らしいと評判。清潔感のある雰囲気が特徴…</div>
+        </div>
+      </div>
+      <div class="cast-row rest">
+        <div class="photo"></div>
+        <div class="info">
+          <div class="name-row"><span class="name">源氏名</span><span class="age">XX歳</span></div>
+          <div class="shift-time">12:00-17:00</div>
+          <div class="next-badge">受付終了</div>
+          <div class="intro">明るく話しやすいと評判、初めての方にも人気です…</div>
+        </div>
+      </div>
+      <div class="cast-row">
+        <div class="photo"></div>
+        <div class="info">
+          <div class="name-row"><span class="name">源氏名</span><span class="age">XX歳</span></div>
+          <div class="shift-time">15:00-22:00</div>
+          <div class="next-badge">次回19:00〜</div>
+          <div class="intro">落ち着いた雰囲気でゆったり過ごせると好評…</div>
+        </div>
+      </div>
+      <div class="cast-row rest">
+        <div class="photo"></div>
+        <div class="info">
+          <div class="name-row"><span class="name">源氏名</span><span class="age">XX歳</span></div>
+          <div class="shift-time">11:00-16:00</div>
+          <div class="next-badge">受付終了</div>
+          <div class="intro">おっとりした癒し系。ゆったりお話しするのが好きです…</div>
+        </div>
+      </div>
+      <div class="cast-row">
+        <div class="photo"></div>
+        <div class="info">
+          <div class="name-row"><span class="name">源氏名</span><span class="age">XX歳</span></div>
+          <div class="shift-time">17:00-23:00</div>
+          <div class="next-badge">次回17:30〜</div>
+          <div class="intro">元気いっぱいでよく笑うタイプ、話も盛り上がります…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ハンバーガーメニュー ドロワー -->
+<div class="drawer-overlay" id="drawerOverlay"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head"><span>MENU</span><div class="drawer-close" id="drawerClose">✕</div></div>
+  <div class="drawer-list">
+    <a href="top_design_pop_sampleA.html">トップ</a>
+    <a href="#" class="current" style="color:var(--coral);">出勤スケジュール</a>
+    <a href="cast_list_page.html">在籍の女の子</a>
+    <a href="#">コスプレ</a>
+    <a href="#">料金・計算機</a>
+    <a href="#">ご利用方法</a>
+    <a href="#">アクセス</a>
+    <a href="#">よくある質問</a>
+    <a href="#">当店のルール</a>
+    <a href="#">アンケート</a>
+    <a href="#">求人情報</a>
+    <a href="#">マイページ</a>
+  </div>
+</div>
+
+<!-- 店舗選択モーダル -->
+<div class="store-modal-overlay" id="storeModalOverlay">
+  <div class="store-modal" id="storeModal">
+    <div class="store-modal-head"><span>店舗を選択</span><div class="store-modal-close" id="storeModalClose">✕</div></div>
+    <div class="store-search">🔍 <input type="text" placeholder="店舗名で検索"></div>
+
+    <div class="store-cat-label first"><span class="dot-mark" style="background:var(--mint);"></span>通常店舗</div>
+    <div class="store-option selected">新宿店</div>
+    <div class="store-option">しんばし店</div>
+    <div class="store-option">錦糸町店</div>
+    <div class="store-option">立川店</div>
+    <div class="store-option">柏店</div>
+    <div class="store-option">日暮里店</div>
+    <div class="store-option">鶯谷店</div>
+    <div class="store-option">蒲田店</div>
+    <div class="store-option">町田店</div>
+    <div class="store-option">目黒店</div>
+    <div class="store-option">大崎広小路店</div>
+
+    <div class="store-cat-label"><span class="dot-mark" style="background:#FF5CA0;"></span>あんぷり学園</div>
+    <div class="store-option">あんぷり学園</div>
+
+    <div class="store-cat-label"><span class="dot-mark" style="background:#2B2620;"></span>大人のシリーズ</div>
+    <div class="store-option">大人の錦糸町店</div>
+    <div class="store-option">大人のしんばし店</div>
+    <div class="store-option">大人の立川店</div>
+  </div>
+</div>
+
+<script>
+  // ハンバーガードロワー
+  const hamburgerBtn = document.getElementById('hamburgerBtn');
+  const drawer = document.getElementById('drawer');
+  const drawerOverlay = document.getElementById('drawerOverlay');
+  const drawerClose = document.getElementById('drawerClose');
+  function openDrawer(){ drawer.classList.add('open'); drawerOverlay.classList.add('open'); }
+  function closeDrawer(){ drawer.classList.remove('open'); drawerOverlay.classList.remove('open'); }
+  hamburgerBtn.addEventListener('click', openDrawer);
+  drawerClose.addEventListener('click', closeDrawer);
+  drawerOverlay.addEventListener('click', closeDrawer);
+
+  // 店舗選択モーダル(トップと同じ仕組み)
+  const storeChip = document.getElementById('storeChip');
+  const storeModalOverlay = document.getElementById('storeModalOverlay');
+  const storeModalClose = document.getElementById('storeModalClose');
+  const storeChipName = document.getElementById('storeChipName');
+  storeChip.addEventListener('click', ()=> storeModalOverlay.classList.add('open'));
+  storeModalClose.addEventListener('click', ()=> storeModalOverlay.classList.remove('open'));
+  storeModalOverlay.addEventListener('click', (e)=>{ if(e.target===storeModalOverlay) storeModalOverlay.classList.remove('open'); });
+  document.querySelectorAll('.store-option').forEach(opt=>{
+    opt.addEventListener('click', ()=>{
+      document.querySelectorAll('.store-option').forEach(o=>o.classList.remove('selected'));
+      opt.classList.add('selected');
+      storeChipName.textContent = opt.textContent;
+      document.getElementById('selectedCount').innerHTML =
+        opt.textContent + ' — 全<span id="castCount">' + document.querySelectorAll('#castList .cast-row').length + '</span>名';
+      storeModalOverlay.classList.remove('open');
+    });
+  });
+
+  // 週間タブ切替(選択日は拡大表示)
+  const dowLabels = {"日":"日","月":"月","火":"火","水":"水","木":"木","金":"金","土":"土"};
+  document.querySelectorAll('.week-tab').forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      document.querySelectorAll('.week-tab').forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      const date = tab.dataset.date;
+      const dow = tab.querySelector('.dow').textContent;
+      document.getElementById('selectedDateLabel').textContent = date + '(' + dow + ')の出勤';
+      // ※実装時はここで店舗×日付に応じたキャストデータを再取得して castList を差し替える
+    });
+  });
+
+  // フェードイン
+  const io = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+  },{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+
+</body>
+</html>
